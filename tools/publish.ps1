@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $outputPath = [IO.Path]::GetFullPath($Output)
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
-    throw 'Installer publishing requires Windows, .NET 10 SDK and Inno Setup 6.5 or newer.'
+    throw 'Installer publishing requires Windows, Rust stable and Inno Setup 6.5 or newer.'
 }
 if (-not $IsccPath) {
     $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
@@ -31,31 +31,16 @@ $release = Join-Path $staging 'release'
 $sourceStaging = Join-Path $staging 'source'
 try {
     New-Item -ItemType Directory -Path $publish, $release, $sourceStaging -Force | Out-Null
+    $crate = Join-Path $root "src/FontCrate.GPUI/Cargo.toml"
+    $triple = "x86_64-pc-windows-msvc"
     if (-not $SkipTests) {
-        dotnet test "$root/tests/FontCrate.Tests/FontCrate.Tests.csproj" -c Release
-        if ($LASTEXITCODE -ne 0) { throw 'Core tests failed' }
+        cargo test --locked --manifest-path $crate --target $triple
+        if ($LASTEXITCODE -ne 0) { throw "Rust tests failed" }
     }
-    $manifest = Join-Path $staging 'bundle-manifest.txt'
-    dotnet publish "$root/src/FontCrate.App/FontCrate.App.csproj" -c Release -p:PublishProfile=WinX64 -p:DebugType=embedded "-p:BundleManifestPath=$manifest" -o $publish
-    if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
-    $payload = @(Get-Content $manifest | ForEach-Object { $_.Replace('\', '/') })
-    foreach ($required in @('FontCrate.dll', 'FontCrate.Core.dll', 'FontCrate.Windows.dll', 'Wpf.Ui.dll', 'Wpf.Ui.Abstractions.dll', 'System.Private.CoreLib.dll', 'PresentationFramework.dll', 'e_sqlite3.dll', 'zh-Hans/PresentationFramework.resources.dll', 'FontCrate.runtimeconfig.json')) {
-        if ($payload -notcontains $required) { throw "Dependency missing from single-file bundle: $required" }
-    }
-    foreach ($resource in @($payload | Where-Object { $_ -like '*.resources.dll' })) {
-        if ($resource -notmatch '^(en|zh-Hans)/') { throw "Unexpected bundled language: $resource" }
-    }
-    if ($payload | Where-Object { $_ -like '*.md' }) { throw 'Markdown entered the bundle.' }
-    # Fail if the publish profile ever starts leaking sidecar DLLs or resources.
-    $publishedFiles = @(Get-ChildItem $publish -File -Recurse)
-    if ($publishedFiles.Count -ne 1 -or $publishedFiles[0].Name -ne 'FontCrate.exe') {
-        throw 'Expected a single FontCrate.exe with no sidecar files.'
-    }
-    $exeVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $publish 'FontCrate.exe'))
-    $version = '{0}.{1}.{2}' -f $exeVersion.FileMajorPart, $exeVersion.FileMinorPart, $exeVersion.FileBuildPart
-    # Used by the installer license page; the [Files] whitelist installs only the EXE.
-    # The application reads its own license and third-party notices from embedded resources.
-    Copy-Item (Join-Path $root 'LICENSE') $publish
+    cargo build --locked --release --manifest-path $crate --target $triple --target-dir "$staging/target"
+    if ($LASTEXITCODE -ne 0) { throw "Rust build failed" }
+    Copy-Item "$staging/target/$triple/release/fontcrate-gpui.exe" "$publish/FontCrate.exe"
+    $version = (Get-Content $crate | Select-String '^version="([^"]+)"').Matches[0].Groups[1].Value
 
     & $IsccPath "/DPublishDir=$publish" "/DOutputDir=$release" "/DAppVersion=$version" "$root/tools/installer/FontCrate.iss"
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
@@ -63,7 +48,7 @@ try {
     if (-not (Test-Path (Join-Path $release $installerName))) { throw 'Installer output missing.' }
 
     # Include corresponding source, including installer scripts and hidden GitHub files.
-    $parts = @('src', 'tests', 'tools', 'docs', 'licenses', '.github', '.gitignore', '.gitattributes', 'Directory.Build.props', 'global.json', 'FontCrate.sln', 'README.md', 'README.zh-CN.md', 'THIRD-PARTY-NOTICES.md', 'LICENSE', 'fontcrate.png')
+    $parts = @('src/FontCrate.GPUI/src','src/FontCrate.GPUI/README.md','src/FontCrate.GPUI/Cargo.toml','src/FontCrate.GPUI/Cargo.lock','src/FontCrate.GPUI/FontCrate.rc','src/FontCrate.GPUI/build.rs','src/FontCrate.GPUI/NOTICE.txt','src/FontCrate.GPUI/notices.py','src/FontCrate.Slint/src','src/FontCrate.Slint/assets','src/FontCrate.Slint/README.md','src/FontCrate.Slint/Cargo.toml','src/FontCrate.Slint/NOTICE.txt','src/FontCrate.Slint/notices.py','src/FontCrate.Slint/Cargo.lock','src/FontCrate.Slint/FontCrate.rc','src/FontCrate.Slint/build.rs','tools/publish.ps1','tools/installer','tools/measure.ps1','tools/test-installer.ps1','fontcrate.png','src/FontCrate.Slint/.gitignore','.github','LICENSE','README.md','README.zh-CN.md')
     foreach ($part in $parts) {
         $item = Get-Item (Join-Path $root $part) -Force
         $files = if ($item.PSIsContainer) { Get-ChildItem $item.FullName -File -Recurse -Force } else { @($item) }

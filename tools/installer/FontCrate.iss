@@ -29,8 +29,7 @@ MinVersion=10.0.17763
 UsePreviousAppDir=yes
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExe}
-LicenseFile={#PublishDir}\LICENSE
-SetupIconFile=..\..\src\FontCrate.App\Assets\FontCrate.ico
+SetupIconFile=..\..\src\FontCrate.Slint\assets\FontCrate.ico
 OutputDir={#OutputDir}
 OutputBaseFilename=FontCrate-Setup-{#AppVersion}-win-x64
 Compression=lzma2/max
@@ -59,8 +58,8 @@ english.DesktopShortcut=Create a desktop shortcut
 chinesesimplified.DesktopShortcut=创建桌面快捷方式
 english.LaunchApp=Launch FontCrate
 chinesesimplified.LaunchApp=启动 FontCrate
-english.DataNotice=FontCrate installs for the current user and includes the .NET runtime. Upgrades keep your font library and settings. Uninstalling removes application files and shortcuts only; your font library, settings, original fonts and user-installed fonts are kept.
-chinesesimplified.DataNotice=FontCrate 仅安装到当前用户，已包含 .NET 运行时。升级会保留字体库和设置。卸载仅移除程序文件与快捷方式，字体库、设置、原始字体和已安装到当前用户的字体会保留。
+english.DataNotice=FontCrate installs for the current user. Upgrades keep your font library and settings. Uninstalling removes application files and shortcuts only; your font library, settings, original fonts and user-installed fonts are kept.
+chinesesimplified.DataNotice=FontCrate 仅安装到当前用户。升级会保留字体库和设置。卸载仅移除程序文件与快捷方式，字体库、设置、原始字体和已安装到当前用户的字体会保留。
 english.AppRunning=FontCrate is still running. Use "Exit and deactivate temporary fonts" in FontCrate or its tray menu, then try again. Setup will not force the application to close.
 chinesesimplified.AppRunning=FontCrate 仍在运行。请在程序或托盘菜单中选择“退出并停用临时字体”后重试。安装程序不会强制结束进程。
 
@@ -77,7 +76,6 @@ Type: files; Name: "{app}\*.pdb"
 Type: files; Name: "{app}\*.md"
 Type: files; Name: "{app}\FontCrate.deps.json"
 Type: files; Name: "{app}\FontCrate.runtimeconfig.json"
-Type: files; Name: "{app}\LICENSE"
 Type: files; Name: "{app}\createdump.exe"
 
 ; Old framework satellite folders; current resources are inside the EXE.

@@ -50,7 +50,7 @@ try {
     $expectedTarget = Join-Path $installDir 'FontCrate.exe'
     if ($targetPath -ne $expectedTarget) { throw "Shortcut target '$targetPath' does not match '$expectedTarget'." }
 
-    # Emulate old app sidecars to verify migration to single-file deployment.
+    # Emulate old app sidecars to verify migration to the GPUI deployment.
     foreach ($legacy in @('FontCrate.dll', 'coreclr.dll', 'FontCrate.runtimeconfig.json', 'README.md', 'createdump.exe')) {
         Set-Content (Join-Path $installDir $legacy) 'old application payload'
     }

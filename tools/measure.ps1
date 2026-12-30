@@ -14,8 +14,8 @@ $logs = if ($LogDirectory -and (Test-Path -LiteralPath $LogDirectory -PathType C
 } else { @() }
 $events = @($logs | ForEach-Object { Get-Content -LiteralPath $_.FullName -Encoding UTF8 } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_ | ConvertFrom-Json })
-$timings = @($events | Group-Object operation | ForEach-Object {
-    $values = @($_.Group.milliseconds | Sort-Object)
+$timings = @($events | Group-Object event | ForEach-Object {
+    $values = @($_.Group.elapsedMs | Sort-Object)
     [pscustomobject]@{operation = $_.Name; count = $values.Count; p95Ms = $values[[math]::Max(0, [math]::Ceiling($values.Count * 0.95) - 1)]}
 })
 $parent = Split-Path $Output -Parent

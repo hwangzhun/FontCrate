@@ -5,7 +5,7 @@ on:
       tag:
         description: Existing release tag to package
         required: true
-        default: v1.0.4
+        default: v2.0.0
       publish:
         description: Upload assets and publish an existing draft release
         type: boolean
@@ -19,15 +19,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag }}
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
+      - run: rustup default stable
       - name: Build installer
         shell: pwsh
         run: |
           # Older tags may not contain any workflows; publish.ps1 accepts an empty directory.
           New-Item -ItemType Directory -Path .github -Force | Out-Null
-          ./tools/publish.ps1 -SkipTests
+          ./tools/publish.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: release-installer
